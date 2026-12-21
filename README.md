@@ -1,0 +1,19 @@
+# Meaning Making Media
+
+Scenes from shows, movies and books that start real conversations, sorted by what they teach.
+Live at https://cap136.github.io/meaningmakingmedia/
+
+Same look and page editor as ycarehub.
+
+| File | What it is |
+|---|---|
+| `index.html`, `app.css`, `app.js` | The site |
+| `data/bank.js` | The media bank (made by `tools/build.mjs`) |
+| `data/books.js` | Books and sources |
+| `data/site.js`, `data/pages.json` | Changes made on the site. The editor writes these. |
+| `edit.js`, `pe-editor.js` | Admin and the page editor |
+| `training.js`, `drop.js`, `video.js` | Trainings, Drop and sort, YouTube popup |
+| `tools/*.txt` | The starting examples as plain text. Lines with `{check}` haven't been confirmed. |
+
+To add an example, use Edit page on the site. To change the starting list, edit `tools/` and run `node tools/build.mjs`.
+Changes made on the site are kept on top of the starting list.
