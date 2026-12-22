@@ -7,7 +7,7 @@
 "use strict";
 const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const YE=()=>window.YCH_EDIT||{},ADMIN=()=>!!(YE().isAdmin&&YE().isAdmin()),HERE=()=>/^#drop$/.test(location.hash);
+const YE=()=>window.YCH_EDIT||{},ADMIN=()=>!!(YE().isAdmin&&YE().isAdmin()),HERE=()=>/^#drop(-\w+)?$/.test(location.hash);
 let UN=0;const uid=()=>"i"+Date.now().toString(36)+(UN++).toString(36)+Math.random().toString(36).slice(2,6);
 /* not "ych-": those settings are copied to director profiles, and the key must stay on this device */
 const LS={get(k){try{return localStorage.getItem("mmmdrop-"+k)||(/^(work|dbx)$/.test(k)?localStorage.getItem("ychdrop-"+k):"")||""}catch(e){return ""}},set(k,v){try{v?localStorage.setItem("mmmdrop-"+k,v):localStorage.removeItem("mmmdrop-"+k)}catch(e){}}};
@@ -36,7 +36,8 @@ let I=new Map(),META={id:"_meta",folders:[{id:"f1",t:"Media to use"},{id:"f2",t:
 function boot(){return READY||(READY=(async()=>{for(const x of await all("items")){if(x.id==="_meta")META=x;else if(x.del&&!x.dirty){drop("files",x.id);drop("items",x.id)}else I.set(x.id,x)}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});})().catch(()=>{toast("This browser isn't letting the page save. Try a regular window, not a private one.")}))}
 const keep=x=>{x.up=Date.now();x.dirty=1;if(x.id!=="_meta")I.set(x.id,x);const p=put("items",x.id,x).catch(()=>toast("This device is out of room. Connect Google Drive or delete a few things."));pushSoon();return p};
-const live=()=>[...I.values()].filter(x=>!x.del).sort((a,b)=>a.o-b.o);
+/* timelines (timeline.js) are saved here too, but they aren't cards on the board */
+const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp").sort((a,b)=>a.o-b.o);
 const folderOf=x=>META.folders.some(f=>f.id===x.f)?x.f:"";
 
 /* ---------- Google Sheet and Drive, once connected ---------- */
@@ -52,7 +53,7 @@ async function sync(){if(!ON()||BUSY||!ADMIN())return;BUSY=true;ERR="";status();
   const D=[...I.values()].filter(x=>x.dirty);if(META.dirty)D.push(META);
   for(let i=0;i<D.length;i+=20){const L=D.slice(i,i+20),was=L.map(x=>x.up);await call("save",{names,items:L.map(x=>{const c=Object.assign({},x);delete c.dirty;return c})});for(let k=0;k<L.length;k++){const x=L[k].id==="_meta"?META:I.get(L[k].id);if(x&&x.up===was[k]){delete x.dirty;await put("items",x.id,x)}}}
  }catch(e){ERR=/fetch|JSON|token/i.test(e.message)?"Couldn't reach Google just now. It's saved here and will try again.":e.message}
- BUSY=false;status();if(ch)later();enrichAll();if([...I.values()].some(x=>x.dirty))pushSoon2()}
+ BUSY=false;status();if(ch){later();dispatchEvent(new Event("mybank-change"))}enrichAll();if([...I.values()].some(x=>x.dirty))pushSoon2()}
 const pushSoon2=()=>{clearTimeout(PT);PT=setTimeout(sync,ERR?60000:2500)};
 const quiet=()=>new Promise(r=>{const t=setInterval(()=>{if(!typing()){clearInterval(t);r()}},400)});
 
@@ -237,13 +238,13 @@ function list(){if(!HERE()||!$("#dz"))return;const A=live(),n=id=>A.filter(x=>fo
  const tg=allTags();$("#dz-tagf").innerHTML=`<summary>${TF.size?[...TF].map(t=>`<em>${esc(t)}</em>`).join(""):"All tags"}</summary><div class="tr-tl">${tg.length?tg.map(t=>`<label><input type="checkbox" data-tf="${esc(t)}"${TF.has(t)?" checked":""}> ${esc(t)}</label>`).join(""):"<p>No tags yet. Open a card to add one.</p>"}</div>`;
  bar();status()}
 /* ---------- the board: a column for each folder, covers you can drag ---------- */
-const PAL=["#ffd23f","#7fd9ab","#8eb0f2","#f78fb3","#ff9f5a","#b99cf0","#6fd3dd","#c5d96a"],TOP=12;
+const PAL=["#ffd23f","#7fd9ab","#8eb0f2","#f78fb3","#ff9f5a","#b99cf0","#6fd3dd","#c5d96a"],TOP=80;
 const colr=f=>f.c||PAL[META.folders.indexOf(f)%PAL.length],inkOn=c=>{const n=parseInt(c.slice(1),16);return ((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>135?"#13201f":"#fff"};
 const mini=x=>`<article class="tr-c dz-c dz-m${SEL.has(x.id)?" sel":""}" data-i="${x.id}"><button type="button" class="dz-open" data-d="look" aria-label="Look at ${esc(x.t)}">${cover(x)}</button><h4 class="shop-ed" contenteditable="true" spellcheck="true" data-f="t">${esc(x.t)}</h4><div class="tr-ch"><span class="shop-grip" data-dgrip title="Drag to move">${GRIP}</span><em>${esc(x.k)}</em><label class="dz-tick"><input type="checkbox" data-sel${SEL.has(x.id)?" checked":""} aria-label="Pick ${esc(x.t)}"></label></div></article>`;
 function board(){const filt=KF||TF.size,A=shown0(),cols=[{id:"",t:"To sort"},...META.folders];
  $("#dz-board").innerHTML=(live().length?"":`<section class="dz-start"><h3>Start with what you already have</h3><div class="row"><button type="button" class="btn" data-d="stdecks">My training decks</button><button type="button" class="btn ghost" data-d="bank">My link bank</button><button type="button" class="btn ghost" data-d="dropbox">My Dropbox</button><button type="button" class="btn ghost" data-go="bank">Media examples</button></div></section>`)+cols.map(f=>{const L=A.filter(x=>folderOf(x)===f.id),c=f.id?colr(f):"#e3e8ef",n=esc(f.t);
   return `<section class="dz-col" data-to="${esc(f.id)}" data-col="${esc(f.id)}" style="--c:${c};--ci:${inkOn(c)}" aria-label="${n}"><header>${f.id?`<span class="shop-grip" data-cgrip role="button" tabindex="0" aria-label="Move ${n}. Drag, or use the arrow keys." title="Drag to move">${GRIP}</span><h3 class="shop-ed" contenteditable="true" spellcheck="true" data-fname="${esc(f.id)}">${n}</h3>`:`<h3>To sort</h3>`}<i>${L.length}</i>${f.id?`<label class="dz-color" title="Change the color"><input type="color" data-fcol value="${c}" aria-label="Color for ${n}"></label><button type="button" class="dz-x" data-d="fdel" data-v="${esc(f.id)}" aria-label="Remove ${n}" title="Remove this folder">&times;</button>`:""}</header>
-  <div class="dz-cl">${L.slice(0,TOP).map(mini).join("")||`<p class="dz-e">${filt?"Nothing matches.":f.id?"Drag things here":"New things land here"}</p>`}</div><footer>${L.length>TOP?`<button type="button" class="tr-a" data-d="view" data-v="${esc(f.id)}">See all ${L.length}</button>`:L.length?`<button type="button" class="tr-a" data-d="view" data-v="${esc(f.id)}">Open</button>`:""}<button type="button" class="tr-a" data-d="here" data-v="${esc(f.id)}">Add here</button></footer></section>`}).join("")+`<button type="button" class="dz-newc" data-d="newf">New folder</button>`}
+  <div class="dz-cl">${L.slice(0,TOP).map(mini).join("")||`<p class="dz-e">${filt?"Nothing matches.":f.id?"Drag things here":"New things land here"}</p>`}</div><footer>${L.length>TOP?`<button type="button" class="tr-a" data-d="view" data-v="${esc(f.id)}">See all ${L.length}</button>`:""}<button type="button" class="tr-a" data-d="here" data-v="${esc(f.id)}">Add here</button></footer></section>`}).join("")+`<button type="button" class="dz-newc" data-d="newf">New folder</button>`}
 const shown0=()=>live().filter(x=>(!KF||x.k===KF)&&[...TF].every(t=>(x.tags||[]).includes(t)));
 /* put a card in a folder, right after another card (or first) */
 function place(x,f,after){const L=live().filter(y=>y.id!==x.id&&folderOf(y)===f),i=after?L.findIndex(y=>y.id===after):-1,a=L[i],b=L[i+1],o=a&&b?(a.o+b.o)/2:a?a.o+1000:b?b.o-1000:x.o;if(folderOf(x)===f&&x.o===o)return false;x.f=f;x.o=o;keep(x);return true}
@@ -261,7 +262,8 @@ function page(V){
  <div class="dz-folds" id="dz-fold" role="group" aria-label="Folders"></div>
  <div class="sup-find noprint"><label style="flex:2 1 240px;max-width:none"><span>Find something</span><input type="search" data-q value="${esc(Q)}" placeholder="Looks in every folder"></label><label><span>Kind</span><select data-kf><option value="">Everything</option>${KINDS.map(k=>`<option${k===KF?" selected":""}>${k}</option>`).join("")}</select></label><div class="dz-tf"><span>Tags</span><details class="tr-tg" id="dz-tagf"></details></div></div>
  <div class="dz-board" id="dz-board" hidden></div><div class="tr-gh" id="dz-head"></div><div class="tr-grid" id="dz-list"></div><p class="note" id="dz-st"></p><div class="tr-bar" id="dz-bar" hidden></div></div>`;
- wire();boot().then(()=>{list();tptFill();if(ON())sync();else enrichAll()})}
+ const only=(/^#drop-(\w+)$/.exec(location.hash)||[])[1];if(!only)VIEW="#";
+ wire();boot().then(()=>{if(only){if(only==="tosort")VIEW="";else if(META.folders.some(f=>f.id===only))VIEW=only;else if(I.get(only)&&!I.get(only).del)setTimeout(()=>look(only),50)}list();tptFill();if(ON())sync();else enrichAll()})}
 function redraw(){if(!HERE()||!view())return;if($("#dz")&&ADMIN())return list();page(view())}
 
 /* ---------- share one thing on the public Training page (only when she picks a section) ---------- */
@@ -375,7 +377,7 @@ function wire(){const R=$("#dz");wireBox(R);how();
  const cardDrag=(e,el)=>{if(document.activeElement)document.activeElement.blur();const BD=VIEW==="#"&&!!el.closest(".dz-col");const id=el.dataset.i,ids=SEL.has(id)?[...SEL]:[id];DRAG=true;R.classList.add("dz-on");el.classList.add("drag");
   const gh=document.createElement("div");gh.className="dz-ghost";gh.textContent=ids.length>1?ids.length+" cards":short(I.get(id).t,40);document.body.appendChild(gh);let x=e.clientX,y=e.clientY,to=null,raf;
   const at=()=>{gh.style.transform=`translate(${x+14}px,${y+10}px)`;const n=document.elementFromPoint(x,y),f=n&&n.closest("[data-to]");$$(".over[data-to]").forEach(b=>b.classList.remove("over"));to=f||null;if(f&&!(BD&&f.matches(".dz-col")))return f.classList.add("over");if(BD){to=null;if(!f)return;f.classList.add("over");if(ids.length>1){to=f;return}const c=n.closest(".dz-c"),l=$(".dz-cl",f);if(c===el)return;if(c){const r=c.getBoundingClientRect(),two=r.width<c.parentNode.clientWidth*.7;(two?x>r.left+r.width/2:y>r.top+r.height/2)?c.after(el):c.before(el)}else if(!l.contains(el))l.append(el);return}const c=n&&n.closest(".dz-c");if(c&&c!==el&&ids.length===1){const r=c.getBoundingClientRect();if(r.width>c.parentNode.clientWidth*.7?y>r.top+r.height/2:x>r.left+r.width/2)c.after(el);else c.before(el)}};
-  const tick=()=>{const t=$("#dz-fold").getBoundingClientRect().bottom,d=!to&&y>=t&&y<t+50?-14:y>innerHeight-90?14:0;if(d){scrollBy(0,d);at()}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);at();
+  const tick=()=>{const t=$("#dz-fold").getBoundingClientRect().bottom,d=!to&&y>=t&&y<t+50?-14:y>innerHeight-90?14:0;if(d){scrollBy(0,d);at()}const bx=document.elementFromPoint(x,y),cl=bx&&bx.closest(".dz-cl");if(cl&&cl.scrollHeight>cl.clientHeight){const r=cl.getBoundingClientRect(),k=y<r.top+36?-9:y>r.bottom-36?9:0;if(k)cl.scrollTop+=k}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);at();
   const mv=v=>{x=v.clientX;y=v.clientY;at()},up=v=>{cancelAnimationFrame(raf);removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);gh.remove();R.classList.remove("dz-on");DRAG=false;
    if(v.type==="pointerup"){if(to){const n=move(ids,to.dataset.to);if(n){SEL.clear();toast(`Moved to ${nameOf(to.dataset.to)}.`)}}else if(BD&&ids.length===1){let p=el.previousElementSibling;while(p&&!p.matches(".dz-c"))p=p.previousElementSibling;place(I.get(id),el.closest(".dz-col").dataset.to,p&&p.dataset.i)}else if(ids.length===1){const p=el.previousElementSibling,n=el.nextElementSibling,a=p&&I.get(p.dataset.i),b=n&&I.get(n.dataset.i),c=I.get(id),o=a&&b?(a.o+b.o)/2:a?a.o+1000:b?b.o-1000:c.o;if((a&&a.o>c.o)||(b&&b.o<c.o)){c.o=o;keep(c)}}}
    list()};addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)}}
@@ -387,7 +389,7 @@ addEventListener("paste",e=>{if(!HERE()||!ADMIN()||!$("#dz")||($("#dz-dlg")||{})
 addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>{if(document.hidden?[...I.values()].some(x=>x.dirty):HERE())sync()});
 /* add([{url,t,d,f}]): for adding a list at once */
 async function add(L){if(!ADMIN())return "Sign in as admin first";await boot();let n=0;for(const y of L){if(addLink(y.url,y.t)<1)continue;n++;const x=dupe(web(y.url));if(y.d)x.d=x.auto.d=short(y.d,190);if(y.x)x.x=excerpt(y.x);if(y.f)x.f=y.f;await keep(x)}redraw();return n+" added"}
-window.YCH_DROP={page,admin:ADMIN,add,addMedia,has:id=>!!mine(id),ready:boot};
+window.YCH_DROP={page,admin:ADMIN,add,addMedia,has:id=>!!mine(id),ready:boot,io:{boot,keep,all:()=>I,uid,toast,web,pic,coverFrom,small,sync}};
 let was=ADMIN();new MutationObserver(()=>{if(ADMIN()!==was){was=ADMIN();if(HERE())page(view())}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 const st=document.createElement("style");st.textContent=`
 #dz [hidden]{display:none!important}.dz-to{display:inline-flex!important;align-items:center;gap:8px;margin:12px 0 0 14px!important;font-weight:800}.dz-to{width:auto!important;max-width:none!important}.dz-to span{white-space:nowrap;flex:none;overflow:visible}.dz-to select{width:auto!important;flex:0 1 auto}.dz-to select{min-height:44px;max-width:200px}

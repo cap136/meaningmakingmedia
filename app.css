@@ -453,3 +453,5 @@ html.ad-font body,html.ad-font .opt,html.ad-font .bins .opt,html.ad-font .sit,ht
 .dc.s2 .dc1 b{font-size:34px}.dc.s2 .dc1 p{font-size:20px}.dc.s2 .dc1 strong{font-size:29px}.dc.s8 .dc1{min-height:150px;padding:10px 12px;font-size:14px}.dc.s8 .dc1 b{font-size:18px}.dc.s8 .dc1 strong{font-size:15px;padding-top:6px}
 @media screen and (max-width:620px){.dc{grid-template-columns:1fr}.dc1,.dc.s8 .dc1{min-height:0}.mm-art{width:60px}}
 @media print{@page{margin:.45in}.mast,.crumbs,.noprint,.ych-ui,.svbtn,.pe-toggle{display:none!important}body{background:#fff;color:#000}.wrap{padding:0;max-width:none}.mm-c,.dc1{break-inside:avoid;box-shadow:none}.mm-grid{grid-template-columns:1fr 1fr}.mm-c .tr-v{display:none}.lsec{break-after:avoid}.dc{gap:.12in;margin:0}.dc1{min-height:4.85in;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dc.s8 .dc1{min-height:2.38in}}
+
+.mm-one>div{max-width:620px}#view .mm-one .mm-c{height:auto!important}.mm-one .cz{display:none}
