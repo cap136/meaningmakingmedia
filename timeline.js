@@ -31,7 +31,7 @@ function scale(V,W,pad,even){const U=[...new Set(V)].sort((a,b)=>a-b),lo=U[0],hi
 /* a few things far from the rest would squash everything else, so those start out evened */
 const lopsided=V=>{if(V.length<8)return false;const S=V.slice().sort((a,b)=>a-b),q=p=>S[Math.floor(p*(S.length-1))];return S[S.length-1]-S[0]>2.5*Math.max(1,q(.9)-q(.1))};
 /* each cover goes as close to the middle as it can without covering another */
-function swarm(P,w,h){const g=3,D=[],L=P.slice().sort((a,b)=>a.x-b.x);let m=0;for(const p of L){const near=D.filter(d=>Math.abs(d.x-p.x)<w+g),st=h/7;let y=0;for(let i=0;i<4000;i++){y=(i%2?1:-1)*Math.ceil(i/2)*st;if(!near.some(d=>Math.abs(d.y-y)<h+g))break}p.y=y;D.push(p);m=Math.max(m,Math.abs(y))}return m}
+function swarm(P,w,h){const g=3,D=[],L=P.slice().sort((a,b)=>a.x-b.x);let m=0;for(const p of L){const near=D.filter(d=>Math.abs(d.x-p.x)<w+g),st=h/9,y0=L.length>12?(hs(p.p.id+"y")%991/991-.5)*h*1.5:0,sg=y0>0?-1:1;let y=0;for(let i=0;i<4000;i++){y=y0+(i%2?sg:-sg)*Math.ceil(i/2)*st;if(!near.some(d=>Math.abs(d.y-y)<h+g))break}p.y=y;D.push(p);m=Math.max(m,Math.abs(y))}return m}
 
 /* ---------- looking things up ---------- */
 const j=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
