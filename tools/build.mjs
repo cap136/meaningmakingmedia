@@ -37,5 +37,7 @@ const topics=[...T.values()].sort((a,b)=>a.n-b.n);
 const titles=[...meta.values()].filter(m=>I.some(x=>x.t===m.t)).map(m=>({id:slug(m.t),t:m.t,k:m.k,y:m.y,a:m.a.map(x=>A[x]),n:m.n}));
 const unused=[...meta.keys()].filter(t=>!I.some(x=>x.t===t));if(unused.length)console.log("Not used: "+unused.join("; "));
 const ids=new Set();I.forEach(x=>{if(ids.has(x.id))console.log("dupe id",x.id);ids.add(x.id);if(/[—]/.test(JSON.stringify(x)))console.log("dash",x.id)});
+/* titles only, for my-media.html */
+fs.writeFileSync(path.join(here,"../data/titles.js"),"/* Titles only, for my-media.html (made from data/bank.js by tools/build.mjs). */\nwindow.MT_TITLES="+JSON.stringify(titles.filter(t=>/\d{4}/.test(t.y)&&!/Real life|Talk/.test(t.k)).map(t=>[t.t,t.k,/\d{4}/.exec(t.y)[0]]))+";\n");
 fs.writeFileSync(path.join(here,"../data/bank.js"),"/* The media bank. Built by tools/build.mjs from the lists in tools/. Changes made on the site live in data/site.js, not here. */\nwindow.MMM_BANK={\n topics:[\n"+topics.map(x=>"  "+JSON.stringify(x)).join(",\n")+"],\n titles:[\n"+titles.map(x=>"  "+JSON.stringify(x)).join(",\n")+"],\n items:[\n"+I.map(x=>"  "+JSON.stringify(x)).join(",\n")+"]};\n");
 console.log(I.length+" examples, "+titles.length+" titles, "+topics.length+" topics, "+I.filter(x=>x.l.length).length+" with a link");

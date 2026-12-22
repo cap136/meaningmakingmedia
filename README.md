@@ -13,6 +13,8 @@ Same look and page editor as ycarehub.
 | `data/site.js`, `data/pages.json` | Changes made on the site. The editor writes these. |
 | `edit.js`, `pe-editor.js` | Admin and the page editor |
 | `training.js`, `drop.js`, `video.js` | Trainings, My bank (the private board, `#drop`), YouTube popup |
+| `my-media.html`, `my-media.js`, `data/mt-form.js`, `data/titles.js` | The page participants get, with no way into the rest of the site |
+| `examples.js` | Examples: their results and trends, read from the private sheet |
 | `cards.js` | Keeps cards and folders the same size, with Expand and New tab |
 | `timeline.js`, `data/timelines/` | Timelines, and the ones that have been shared |
 | `tools/*.txt` | The starting examples as plain text. Lines with `{check}` haven't been confirmed. |
