@@ -1,17 +1,16 @@
 /**
- * ycarehub Drop and sort — Apps Script backend (v1.0, 2026-12-21)
- * Keeps what you load on the Drop and sort page in a private Google Sheet and Drive folder,
- * finds files in your Google Drive, and gets the cover and description for a link.
+ * Meaning Making Media: My bank. Apps Script backend (v1.1, 2026-12-21)
+ * Keeps the board in a private Google Sheet, and files loaded from the computer in one private Drive folder,
+ * and gets the cover and description for a web link.
  *
  * SETUP
- * 1. script.google.com > New project. Paste this file over Code.gs. Save.
+ * 1. script.google.com > New project. Paste this file over Code.gs, and appsscript.json over the manifest. Save.
  * 2. Pick "setup" at the top, tap Run, approve the permissions. It makes the sheet and the folder.
  * 3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the link.
- * 4. On the site: Drop and sort > Connect. Paste the link and the key (the key is in the sheet's Settings tab).
+ * 4. On the site: My bank > Settings. Paste the link and the key (the key is in the sheet's Settings tab).
  *
- * PRIVATE: the key opens this page's list and can search file names in this Google account's Drive.
- * Don't share it. To make a new one, run newKey() and paste it on your devices again.
- * It never deletes or changes a file you pulled from Drive. Only files you loaded on the page go to the trash when you delete them there.
+ * WHAT IT CAN REACH: with the drive.file permission it only sees Drive files it made itself. It can't search or open
+ * anything else in Drive. The key opens the board's list, so don't share it. To make a new one, run newKey().
  */
 const HEAD = ['Id', 'Saved', 'Deleted', 'Name', 'Description', 'Type', 'Folder', 'Tags', 'Link', 'From', 'Json', 'Cover'];
 const P = () => PropertiesService.getScriptProperties();
@@ -19,7 +18,7 @@ const P = () => PropertiesService.getScriptProperties();
 function setup() {
   const p = P();
   if (!p.getProperty('sheet')) {
-    const ss = SpreadsheetApp.create('ycarehub Drop and Sort');
+    const ss = SpreadsheetApp.create('Meaning Making Media - My bank');
     const sh = ss.getSheets()[0].setName('Items');
     sh.appendRow(HEAD); sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold').setBackground('#8b238f').setFontColor('#ffffff');
@@ -27,7 +26,7 @@ function setup() {
     st.appendRow(['Key', 'Value']); st.getRange('A1:B1').setFontWeight('bold');
     p.setProperty('sheet', ss.getId());
   }
-  if (!p.getProperty('folder')) p.setProperty('folder', DriveApp.createFolder('ycarehub Drop and Sort files').getId());
+  if (!p.getProperty('folder')) p.setProperty('folder', Drive.Files.create({ name: 'Meaning Making Media - My bank files', mimeType: 'application/vnd.google-apps.folder' }).id);
   if (!p.getProperty('key')) newKey();
   Logger.log('Ready. Your sheet: ' + book_().getUrl() + '  The key is in its Settings tab.');
 }
@@ -39,21 +38,20 @@ function newKey() {
 }
 const book_ = () => SpreadsheetApp.openById(P().getProperty('sheet'));
 const items_ = () => book_().getSheetByName('Items');
-const folder_ = () => DriveApp.getFolderById(P().getProperty('folder'));
 const out_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
-function doGet() { return out_({ ok: true, msg: 'Drop and sort is running.' }); }
+function doGet() { return out_({ ok: true, msg: 'My bank is running.' }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents || '{}'), key = P().getProperty('key');
     if (!key || String(b.key || '') !== key) { Utilities.sleep(1500); return out_({ ok: false, error: 'That key is not right. Copy it again from the Settings tab of the sheet.', badKey: true }); }
-    const fn = { hello: hello_, load: load_, save: save_, upload: upload_, drive: drive_, about: about_, peek: peek_, dropbox: dropbox_ }[b.action];
+    const fn = { hello: hello_, load: load_, save: save_, upload: upload_, peek: peek_, dropbox: dropbox_ }[b.action];
     if (!fn) return out_({ ok: false, error: 'Unknown action' });
     return out_(Object.assign({ ok: true }, fn(b)));
   } catch (err) { return out_({ ok: false, error: String(err.message || err) }); }
 }
 
-function hello_() { return { dbx: P().getProperty('dbx') || '', sheet: book_().getUrl(), folder: folder_().getUrl() }; }
+function hello_() { return { dbx: P().getProperty('dbx') || '', sheet: book_().getUrl(), folder: 'https://drive.google.com/drive/folders/' + P().getProperty('folder') }; }
 function dropbox_(b) { P().setProperty('dbx', String(b.dbx || '').replace(/[^a-z0-9]/gi, '').slice(0, 40)); return hello_(); }
 
 /* ---------- the list ---------- */
@@ -92,56 +90,21 @@ function save_(b) {
 }
 /* only touches files in this page's own folder */
 function trash_(fid, yes) {
-  try { const f = DriveApp.getFileById(fid), p = f.getParents(), mine = P().getProperty('folder');
-    while (p.hasNext()) if (p.next().getId() === mine) { if (f.isTrashed() !== yes) f.setTrashed(yes); return; }
+  try { const f = Drive.Files.get(fid, { fields: 'parents,trashed' });
+    if ((f.parents || []).indexOf(P().getProperty('folder')) >= 0 && !!f.trashed !== yes) Drive.Files.update({ trashed: yes }, fid);
   } catch (x) {}
 }
 function upload_(b) {
-  const f = folder_().createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'application/octet-stream', String(b.name || 'file').slice(0, 200)));
-  return { fid: f.getId(), url: f.getUrl() };
+  const f = Drive.Files.create({ name: String(b.name || 'file').slice(0, 200), parents: [P().getProperty('folder')] }, Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'application/octet-stream'), { fields: 'id,webViewLink' });
+  return { fid: f.id, url: f.webViewLink };
 }
 
-/* ---------- Google Drive ---------- */
-function drive_(b) {
-  const q = String(b.q || '').trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"'), folders = [], files = [];
-  let fi, di, path = [];
-  if (q) {
-    fi = DriveApp.searchFiles('(title contains "' + q + '" or fullText contains "' + q + '") and trashed = false');
-    di = DriveApp.searchFolders('title contains "' + q + '" and trashed = false');
-  } else if (b.parent) {
-    let d = b.parent === 'root' ? DriveApp.getRootFolder() : DriveApp.getFolderById(b.parent);
-    fi = d.getFiles(); di = d.getFolders();
-  } else {
-    const d = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-    fi = DriveApp.searchFiles('modifiedDate > "' + d + '" and trashed = false');
-  }
-  if (b.next) fi = DriveApp.continueFileIterator(b.next);
-  else while (di && di.hasNext() && folders.length < 60) { const f = di.next(); folders.push({ id: f.getId(), t: f.getName() }); }
-  while (fi.hasNext() && files.length < 48) { const f = fi.next(); files.push({ id: f.getId(), t: f.getName(), mime: f.getMimeType(), url: f.getUrl(), at: +f.getLastUpdated(), size: f.getSize() }); }
-  if (!b.parent || q) files.sort((x, y) => y.at - x.at); 
-  folders.sort((x, y) => x.t.localeCompare(y.t));
-  return { folders: folders, files: files, next: fi.hasNext() ? fi.getContinuationToken() : '' };
-}
-const auth_ = () => ({ headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
 function blob_(url, opt) {
   try { const r = UrlFetchApp.fetch(url, Object.assign({ muteHttpExceptions: true }, opt || {})), b = r.getBlob(), n = b.getBytes().length;
     if (r.getResponseCode() !== 200 || !/^image\/(png|jpe?g|gif|webp|avif)/.test(b.getContentType() || '') || n < 200 || n > 6e6) return '';
     return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
   } catch (x) { return ''; }
 }
-/* cover and first words of one Drive file */
-function about_(b) {
-  const f = DriveApp.getFileById(b.id), m = f.getMimeType(); let x = '';
-  const kind = { 'application/vnd.google-apps.document': 'document', 'application/vnd.google-apps.presentation': 'presentation' }[m];
-  try {
-    if (kind) { const r = UrlFetchApp.fetch('https://docs.google.com/' + (kind === 'document' ? 'document/d/' + b.id + '/export?format=txt' : 'presentation/d/' + b.id + '/export/txt'), auth_()); if (r.getResponseCode() === 200) x = r.getContentText(); }
-    else if (/^text\//.test(m) && f.getSize() < 2e6) x = f.getBlob().getDataAsString();
-  } catch (e) {}
-  let c = blob_('https://drive.google.com/thumbnail?id=' + b.id + '&sz=w640', auth_());
-  if (!c) try { const t = f.getThumbnail(); if (t) c = 'data:' + t.getContentType() + ';base64,' + Utilities.base64Encode(t.getBytes()); } catch (e) {}
-  return { d: f.getDescription() || '', x: x.replace(/^\uFEFF/, '').slice(0, 1500), cover: c };
-}
-
 /* ---------- any link ---------- */
 function peek_(b) {
   const url = String(b.url || '');
