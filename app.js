@@ -1,6 +1,6 @@
 /* Meaning Making Media: pages. The bank is data/bank.js; words, order and new examples changed on the site save in data/site.js (bank, books, themes).
    #  home   #u3 a topic (-q questions, -clips, -idea)   #bank  #t-the-office one title   #list my list   #cards discussion cards
-   #talk  #check  #books  #training  #drop (admin)  #help */
+   #talk  #check  #books  #training  #drop My bank (admin)  #help */
 (function(){
 "use strict";
 const B=window.MMM_BANK,BK=window.MMM_BOOKS;
@@ -67,8 +67,8 @@ let ME=store.get("list",[]);const inList=id=>ME.includes(id),keepList=()=>store.
 
 /* ---------- top tabs ---------- */
 const HOME='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>';
-function crumbs(){const h=H(),home=!h,T=[["bank","Media bank"],["list",`My list${ME.length?" ("+ME.length+")":""}`],["cards","Discussion cards"],["talk","Talk about it"],["books","Books and sources"],["check","Before you show it"]];
- if(window.YCH_TRAIN&&window.YCH_TRAIN.show())T.push(["training","Trainings"]);if(ADMIN())T.push(["drop","Drop and sort"]);
+function crumbs(){const h=H(),home=!h,T=[...(ADMIN()?[["drop","My bank"]]:[]),["bank","Media bank"],["list",`My list${ME.length?" ("+ME.length+")":""}`],["cards","Discussion cards"],["talk","Talk about it"],["books","Books and sources"],["check","Before you show it"]];
+ if(window.YCH_TRAIN&&window.YCH_TRAIN.show())T.push(["training","Trainings"]);
  $("#crumbs").innerHTML=(home&&!EDITING()?"":`<button data-go="" class="homeb"${home?' aria-current="page"':""}>${HOME}Home</button>`)+T.map(([k,t],i)=>`<button class="${i?"reqb2":"reqb"}" data-go="${k}">${esc(t)}</button>`).join("")+`<button class="reqb2 helpb" data-go="help">Help</button>`;
  $$("#crumbs button[data-go]").forEach(b=>{const k=b.dataset.go;if(k&&(h===k||h.startsWith(k+"-")||(k==="bank"&&/^t-/.test(h))))b.setAttribute("aria-current","page")})}
 const setCat=n=>{const v=V();v.classList.toggle("catc",!!n);if(n){v.style.setProperty("--cat",COL(n));v.style.setProperty("--catbg",BG(n))}else{v.style.removeProperty("--cat");v.style.removeProperty("--catbg")}};
@@ -97,7 +97,10 @@ function card(x,o){o=o||{};const m=info(x),ed=o.ed,E=(k,ph)=>ed?` class="shop-ed
  <p class="mm-m"><i style="--k:${kcol(m.k)}">${esc(m.k)}</i>${esc([yr(m.y),(m.a||[]).join(", ")].filter(Boolean).join(" · "))}</p>
  ${m.n&&!o.noNote?`<p class="msafe">${esc(m.n)}</p>`:""}${x.c?`<p class="msafe">Check this one first. The scene hasn't been confirmed.</p>`:""}${x.gone&&!clip(x)?`<p class="msafe">The clip was taken down.</p>`:""}
  ${ed?`<details class="tr-tg"><summary>Topics, link and more</summary><div class="tr-tl">${B.topics.map(t=>`<label><input type="checkbox" data-top="${t.n}"${inTopic(x,t.n)?" checked":""}${x.n===t.n?" disabled":""}> ${esc(tname(t.n))}</label>`).join("")}</div><label class="sup-nl"><span>Link to a clip or article</span><input data-url inputmode="url" value="${esc((x.l&&x.l[0]||["",""])[1])}" placeholder="Paste a link"></label></details>`:""}
- <div class="mm-a noprint">${linkRow(x)}<button type="button" class="lnk mm-add${inList(x.id)?" on":""}" data-act="list" aria-pressed="${inList(x.id)}">${inList(x.id)?"On my list":"Add to my list"}</button></div></article>`}
+ <div class="mm-a noprint">${linkRow(x)}<button type="button" class="lnk mm-add${inList(x.id)?" on":""}" data-act="list" aria-pressed="${inList(x.id)}">${inList(x.id)?"On my list":"Add to my list"}</button>${ADMIN()?`<button type="button" class="lnk mm-keep${KEPT(x.id)?" on":""}" data-act="keepx">${KEPT(x.id)?"In my bank":"Add to my bank"}</button>`:""}</div></article>`}
+/* My bank (drop.js) */
+const DZ=()=>window.YCH_DROP||{},KEPT=id=>!!(DZ().has&&DZ().has(id)),keepLook=()=>$$(".mm-keep").forEach(b=>{const on=KEPT(b.closest("[data-i]").dataset.i);b.classList.toggle("on",on);b.textContent=on?"In my bank":"Add to my bank"});
+function keepx(id){if(KEPT(id)){location.hash="drop";return}const x=data().items.find(y=>y.id===id),c=clip(x);if(!x||!DZ().addMedia)return;DZ().addMedia({id,t:x.t,s:x.s,w:x.w,q:x.q,url:c?c[1]:location.origin+location.pathname+"#t-"+slug(x.t),cover:c?`https://i.ytimg.com/vi/${yt(c[1])}/hqdefault.jpg`:""}).then(undo=>{keepLook();toast("Added to My bank, under To sort.",()=>{undo&&undo();keepLook()})})}
 
 /* ---------- a topic ---------- */
 let Q="",KF="",AF="";
@@ -182,7 +185,7 @@ function help(){setCat(0);const f=[["How do I find something fast?","Open the Me
  V().innerHTML=`<section class="card hpage"><h2>Help</h2><p class="lede">Find a scene, ask a good question, start a real conversation.</p><div class="hnav noprint"><button class="btn" data-act="tour">Take the 1-minute tour</button></div>
  <h3>How it's set up</h3><ul><li><b>Topics</b> on the home page hold the examples. Each has examples, questions, clips and the big idea.</li><li><b>Media bank</b> lists every show, movie and book, with everything it can be used for.</li><li><b>My list</b> keeps what you picked. Turn it into <b>Discussion cards</b> to print.</li><li><b>Talk about it</b> has questions for any clip.</li><li><b>Before you show it</b> has ratings, hard parts and what to check.</li></ul>
  <h3>Questions</h3><div class="faq">${f.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
- ${ADMIN()?`<h3>For you, as admin</h3><ul><li><b>Edit page</b> turns on editing. On a topic, tap any words to change them, drag cards by the dots, check more topics, add a link, or add an example. It saves by itself.</li><li>Rename a topic once and it changes everywhere.</li><li><b>Drop and sort</b> works the same as on ycarehub, with the same Work folder and link bank code.</li><li>To save for everyone, your GitHub key has to include <b>meaningmakingmedia</b>.</li></ul>`:""}</section>`}
+ ${ADMIN()?`<h3>For you, as admin</h3><ul><li><b>Edit page</b> turns on editing. On a topic, tap any words to change them, drag cards by the dots, check more topics, add a link, or add an example. It saves by itself.</li><li>Rename a topic once and it changes everywhere.</li><li><b>My bank</b> is your own board, and only you see it. Add files, links, notes or media examples, then drag them between folders. Tap a folder name to rename it.</li><li><b>Home</b> is the page everyone else sees.</li><li>To save for everyone, your GitHub key has to include <b>meaningmakingmedia</b>.</li></ul>`:""}</section>`}
 
 /* ---------- 1-minute tour ---------- */
 const TOUR={on:false,i:0,steps:[["",".grid .utile","Pick a topic","Each tile is an idea, like standing up for someone or chasing the wrong thing."],["u1",".umenu","Inside a topic","Examples first. Then questions, clips and the big idea behind it."],["u1",".mm-c","One example","The scene, what happens and a question to ask. Add it to your list to use later."],["bank",".mtools","The media bank","Search a show, a character or an idea."],["cards",".mtools","Discussion cards","Pick a topic or your own list, then print."],["check",".card","Before you show it","Ratings, hard parts and what to check."]]};
@@ -227,13 +230,14 @@ document.addEventListener("pointerdown",e=>{const g=e.target.closest&&e.target.c
 
 /* ---------- taps ---------- */
 document.addEventListener("click",e=>{if(e.target.classList.contains("modal")){e.target.classList.remove("on");store.set("seen",1);return}
- const h1=e.target.closest(".mast h1[data-go]");if(h1&&!EDITING()){location.hash="";return}
+ const h1=e.target.closest(".mast h1[data-go]");if(h1&&!EDITING()){location.hash=ADMIN()?"drop":"";return}
  const b=e.target.closest("button");if(!b)return;const D=b.dataset;
  if(D.go!==undefined){if(H()===D.go)go();else location.hash=D.go;return}
  if(D.k!==undefined&&b.classList.contains("chipb")){KF=D.k;SHOW=40;$$(".chipb").forEach(x=>{const on=x.dataset.k===KF;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});LIST&&LIST();return}
  if(D.bv){BV=D.bv;SHOW=40;bank();return}
  const a=D.act,c=b.closest("[data-i]");if(!a)return;
  if(a==="list"){const id=c.dataset.i,on=inList(id);ME=on?ME.filter(x=>x!==id):ME.concat(id);keepList();$$(`[data-i="${CSS.escape(id)}"] .mm-add`).forEach(x=>{x.classList.toggle("on",!on);x.textContent=on?"Add to my list":"On my list";x.setAttribute("aria-pressed",!on)});crumbs();if(window.PageEditor&&PageEditor.refresh)PageEditor.refresh();if(H()==="list")listPage();toast(on?"Off your list.":"On your list.");return}
+ if(a==="keepx"){keepx(c.dataset.i);return}
  if(a==="more"){SHOW+=60;LIST();return}
  if(a==="clearq"){Q="";KF="";AF="";TF=0;go();return}
  if(a==="print"){window.print();return}
@@ -257,14 +261,16 @@ document.addEventListener("change",e=>{const t=e.target,D=t.dataset||{};if(D.age
 
 /* ---------- pages ---------- */
 const shared=()=>{const m=/^list=(.+)$/.exec(H());return m?m[1].split(","):[]};
-let LAST=null;
-function go(){const y=scrollY,h=H();let m;LIST=null;crumbs();const X=(o,n)=>{setCat(0);o.page(V(),n)};
+let LAST=null,LANDED=!!location.hash;
+/* signed in, the site opens on My bank; Home is still the page everyone else sees */
+function go(){if(!LANDED&&ADMIN()){LANDED=true;location.replace("#drop");return}const y=scrollY,h=H();let m;LIST=null;crumbs();const X=(o,n)=>{setCat(0);o.page(V(),n)};
  if(!h||h==="admin")home();else if((m=/^u(\d+)(?:-(q|clips|idea))?$/.exec(h))&&topic(m[1]))topicPage(+m[1],m[2]);else if(h==="bank")bank();else if((m=/^t-(.+)$/.exec(h)))titlePage(m[1]);else if(h==="list")listPage();else if(/^list=/.test(h))listPage(shared());else if((m=/^cards(?:-(u\d+|list))?$/.exec(h)))cardsPage(m[1]);else if(h==="talk")talk();else if(h==="check")check();else if(h==="books")books();else if(h==="help")help();
  else if(/^training(-(pull|shelf))?$/.test(h)&&window.YCH_TRAIN)X(window.YCH_TRAIN,h);else if(h==="drop"&&window.YCH_DROP)X(window.YCH_DROP);else home();
+ if(ADMIN()&&DZ().ready)DZ().ready().then(keepLook);
  scrollTo(0,h===LAST?y:0);LAST=h}
 window.route=redraw=go;window.YCH_APP={UT,EXTRA:[],get redraw(){return go}};
-addEventListener("hashchange",()=>{Q="";KF="";AF="";if(!/^(bank|t-)/.test(H()))TF=0;const d=$("#mm-dlg");if(d&&d.open)d.close();go()});
+addEventListener("hashchange",()=>{LANDED=true;Q="";KF="";AF="";if(!/^(bank|t-)/.test(H()))TF=0;const d=$("#mm-dlg");if(d&&d.open)d.close();go()});
 let was=EDITING()+"|"+ADMIN();new MutationObserver(()=>{const n=EDITING()+"|"+ADMIN();if(n!==was){was=n;CD=null;go()}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 go();
-if(!store.get("seen",0)&&!location.hash)setTimeout(()=>$("#wel").classList.add("on"),300);
+if(!store.get("seen",0)&&!location.hash)setTimeout(()=>{if(!ADMIN())$("#wel").classList.add("on")},300);
 })();
