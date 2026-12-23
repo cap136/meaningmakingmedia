@@ -228,3 +228,6 @@ Amazing Things Happen|Short film|2017|KTA|
 "Make It Stop"|Short film|2016|A|Loud, crowded scenes on purpose.
 "Just Breathe"|Short film|2015|KA|
 Talks and explainers|Talk|Various|A|
+Ghost|Book|2016|KT|Gun violence at home, in the past.
+Bridge to Terabithia|Book and movie|1977, 2007|KT|Death of a child. Abuse is mentioned.
+Hey Arnold!|TV show|1996-2004|K|
