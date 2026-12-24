@@ -35,7 +35,8 @@ const LOOK={
  13:["#b3261e","#ffd9d4",`<path d="M34 40h52l-6 66H40z" fill="#8eb0f2" ${st}/><path d="M28 40h64M44 28c-4-8 4-12 0-20M60 28c-4-8 4-12 0-20M76 28c-4-8 4-12 0-20" fill="none" ${st}/><path d="M38 66h44" ${st}/>`],
  14:["#027dc7","#d6ecfb",`<path d="M60 12c-22 0-36 16-36 34 0 14 8 20 14 28v12h44V74c6-8 14-14 14-28 0-18-14-34-36-34z" fill="#ffd23f" ${st}/><path d="M44 98h32M50 110h20M60 74V52M48 46l12 8 12-8" fill="none" ${st}/>`],
  15:["#5b6b7d","#e3e8ef",`<circle cx="60" cy="62" r="24" fill="#fff" ${st}/><path d="M60 50v24M48 62h24" ${st}/><circle cx="60" cy="18" r="10" fill="#ff8a3d" ${st}/><circle cx="60" cy="106" r="10" fill="#26de81" ${st}/><circle cx="16" cy="62" r="10" fill="#4b8bff" ${st}/><circle cx="104" cy="62" r="10" fill="#f78fb3" ${st}/>`],
- 16:["#8b238f","#f0dcf2",`<path d="M60 26C46 16 26 14 12 18v72c16-4 34-2 48 8zM60 26c14-10 34-12 48-8v72c-16-4-34-2-48 8z" fill="#fff" ${st}/><path d="M60 26v72" ${st}/><path d="M74 44l20 12-20 12z" fill="#ff5a5f" ${st}/>`]};
+ 16:["#8b238f","#f0dcf2",`<path d="M60 26C46 16 26 14 12 18v72c16-4 34-2 48 8zM60 26c14-10 34-12 48-8v72c-16-4-34-2-48 8z" fill="#fff" ${st}/><path d="M60 26v72" ${st}/><path d="M74 44l20 12-20 12z" fill="#ff5a5f" ${st}/>`],
+ 17:["#2f7d4f","#d9f0df",`<path d="M34 84c-16 0-24-10-24-22 0-10 6-18 14-20 0-16 12-26 26-26s26 10 26 26c8 2 14 10 14 20 0 12-8 22-24 22z" fill="#7bd389" ${st}/><path d="M50 108V62M50 78l12-10" fill="none" ${st}/><path d="M72 90h40M72 78h40M78 90v18M106 90v18" fill="none" ${st}/><path d="M8 108h104" ${st}/>`]};
 const UT={};Object.keys(LOOK).forEach(n=>UT[n]={bg:LOOK[n][1]});
 /* edit.js renames topics through these */
 window.PE=B.topics.map(t=>({n:t.n,t:t.t,d:t.d,lessons:[]}));

@@ -10,7 +10,7 @@ const links=s=>(s||"").split(" ; ").map(x=>x.trim()).filter(Boolean).map(x=>{con
 const meta=new Map(rd("titles.txt").split("\n").filter(Boolean).map(l=>{const [t,k,y,a,n]=l.split("|").map(x=>x.trim());return [t,{t,k,y,a:a.split(""),n:n||""}]}));
 const A={K:"Kids",T:"Teens",A:"Adults"};
 let top=null,grp=null;
-for(const f of ["bank-1.txt","bank-2.txt","bank-3.txt"])for(const raw of rd(f).split("\n")){const l=raw.trim();if(!l)continue;
+for(const f of ["bank-1.txt","bank-2.txt","bank-3.txt","bank-4.txt"])for(const raw of rd(f).split("\n")){const l=raw.trim();if(!l)continue;
  if(l.startsWith("#T ")){const [n,t,d,big,key]=l.slice(3).split(" | ").map(x=>x.trim());top={n:+n,t,d,big,key,q:[],g:[]};T.set(+n,top);continue}
  if(l.startsWith("? ")){top.q.push(l.slice(2));continue}
  if(l.startsWith("## ")){const [t,d]=l.slice(3).split(" :: ");grp={id:top.n+"-"+slug(t).slice(0,26),t,d:d||""};top.g.push(grp);continue}
@@ -32,6 +32,8 @@ for(const f of ["bank-1.txt","bank-2.txt","bank-3.txt"])for(const raw of rd(f).s
    const known=/^Daniel Tiger:/.test(c.t)?"Daniel Tiger":[...meta.keys()].find(k=>c.t===k||c.t.startsWith(k+":")||c.t.startsWith(k+" (")||c.t.startsWith(k+"'"));if(known){tt=known==="Daniel Tiger"?"Daniel Tiger's Neighborhood":known;s=c.t.slice(known.length).trim().replace(/^['’]\s*/,"").replace(/^:\s*/,"").replace(/^\((\d{4}|read-aloud|full episode)\):?\s*/,"")||c.idea;s=s.replace(/^\((.+)\)$/,"$1")}
    else{tt="Talks and explainers";s=c.t}
    I.push({id:id(16,tt,s),t:tt,s,w:c.d,q:"",idea:c.idea,l:gone.has(y)?[]:[["Watch the clip",c.u]],n:16,g:g.id,also:[],...(gone.has(y)?{gone:1}:{})})}}}
+/* topic 17 also shows every Parks and Rec example from the other topics */
+I.forEach(x=>{if(x.t==="Parks and Recreation"&&x.n!==17)x.also=[...(x.also||[]),17]});
 const miss=[...new Set(I.map(x=>x.t))].filter(t=>!meta.has(t));if(miss.length){console.log("No details for:\n"+miss.join("\n"));process.exitCode=1}
 const topics=[...T.values()].sort((a,b)=>a.n-b.n);
 const titles=[...meta.values()].filter(m=>I.some(x=>x.t===m.t)).map(m=>({id:slug(m.t),t:m.t,k:m.k,y:m.y,a:m.a.map(x=>A[x]),n:m.n}));
