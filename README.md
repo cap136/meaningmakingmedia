@@ -16,6 +16,7 @@ Same look and page editor as ycarehub.
 | `my-media.html`, `my-media.js`, `data/mt-form.js`, `data/titles.js` | The page participants get, with no way into the rest of the site |
 | `examples.js` | Examples: their results and trends, read from the private sheet |
 | `catalog.js` | Catalog: the main page when signed in. Everything in one list, with her own status, rating, tags, notes and columns |
+| `thoughts.js` | My Thoughts: her own opinions about books, shows and anything else, in her own sections. Private, saved like My bank |
 | `cards.js` | Keeps cards and folders the same size, with Expand and New tab |
 | `timeline.js`, `data/timelines/` | Timelines, and the ones that have been shared |
 | `tools/*.txt` | The starting examples as plain text. Lines with `{check}` haven't been confirmed. |

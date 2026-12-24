@@ -36,8 +36,8 @@ let I=new Map(),META={id:"_meta",folders:[{id:"f1",t:"Media to use"},{id:"f2",t:
 function boot(){return READY||(READY=(async()=>{for(const x of await all("items")){if(x.id==="_meta")META=x;else if(x.del&&!x.dirty){drop("files",x.id);drop("items",x.id)}else I.set(x.id,x)}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});})().catch(()=>{toast("This browser isn't letting the page save. Try a regular window, not a private one.")}))}
 const keep=x=>{x.up=Date.now();x.dirty=1;if(x.id!=="_meta")I.set(x.id,x);const p=put("items",x.id,x).catch(()=>toast("This device is out of room. Connect Google Drive or delete a few things."));pushSoon();return p};
-/* timelines (timeline.js) are saved here too, but they aren't cards on the board */
-const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp"&&x.src!=="ov").sort((a,b)=>a.o-b.o);
+/* timelines (timeline.js) and thoughts (thoughts.js) are saved here too, but they aren't cards on the board */
+const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp"&&x.src!=="ov"&&x.src!=="th").sort((a,b)=>a.o-b.o);
 const folderOf=x=>META.folders.some(f=>f.id===x.f)?x.f:"";
 
 /* ---------- Google Sheet and Drive, once connected ---------- */
