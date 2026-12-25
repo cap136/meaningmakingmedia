@@ -1,5 +1,5 @@
 /**
- * Meaning Making Media: My bank. Apps Script backend (v1.2, 2026-12-21)
+ * Meaning Making Media: My bank. Apps Script backend (v1.3, 2026-12-24)
  * Keeps the board in a private Google Sheet, and files loaded from the computer in one private Drive folder,
  * and gets the cover and description for a web link.
  *
@@ -11,6 +11,9 @@
  *
  * It also keeps the media timelines people submit (my-media.html) in their own sheet, "Media Timelines - Results".
  * People can only save, open or delete their own, with their private code. Reading everyone's needs the page key.
+ *
+ * It also reads her private "Screenshot Reference Library" sheet and its pictures for My Thoughts > Saved posts.
+ * Those need the page key too.
  *
  * WHAT IT CAN REACH: with the drive.file permission it only sees Drive files it made itself. It can't search or open
  * anything else in Drive. The key opens the board's list, so don't share it. To make a new one, run newKey().
@@ -50,7 +53,7 @@ function doPost(e) {
     const open = { mt_form: mtForm_, mt_save: mtSave_, mt_get: mtGet_, mt_forget: mtForget_, mt_peek: mtPeek_ }[b.action];
     if (open) { mtBusy_(); if (e.postData.contents.length > 90000) throw new Error('That is too much for one timeline.'); return out_(Object.assign({ ok: true }, open(b))); }
     if (!key || String(b.key || '') !== key) { Utilities.sleep(1500); return out_({ ok: false, error: 'That key is not right. Copy it again from the Settings tab of the sheet.', badKey: true }); }
-    const fn = { hello: hello_, load: load_, save: save_, upload: upload_, peek: peek_, dropbox: dropbox_, mt_all: mtAll_, mt_admin: mtAdmin_ }[b.action];
+    const fn = { hello: hello_, load: load_, save: save_, upload: upload_, peek: peek_, dropbox: dropbox_, mt_all: mtAll_, mt_admin: mtAdmin_, lib: lib_, lib_small: libSmall_, lib_full: libFull_, lib_save: libSave_ }[b.action];
     if (!fn) return out_({ ok: false, error: 'Unknown action' });
     return out_(Object.assign({ ok: true }, fn(b)));
   } catch (err) { return out_({ ok: false, error: String(err.message || err), locked: !!err.locked }); }
@@ -231,4 +234,43 @@ function mtAdmin_(b) {
     else if (b.op === 'delete') sh.deleteRow(row); else throw new Error('Unknown change');
     return {};
   });
+}
+
+/* ---------- Saved posts: the Screenshot Reference Library ---------- */
+const LIB = '1_OALYbT1en8hi82W4g5pOiCW7kY_Hk7jHmnU_4qDQdU';
+const PICS = ['1C5o9q52u4oC5MfoSTf0e-cEEi_2B3K5VIUq1bHgoihQ', '1tXXoTMWrj9FTeaSidCwvPq4XrJWgwZEkdhhFwdle3l0', '1Zr4e9Tw9fhwv2CTJDSVhF_aHrlKK0y3TMoJiGpQMo0k', '1un3VuI3brMtH1PS2qEwUHfzuuyd7FLA-DBNWWAesq_8'];
+const LIBCOL = { tags: 6, con: 7, proj: 8, my: 12 };
+const libCol_ = (ss, tab, c) => { const sh = ss.getSheetByName(tab), n = sh.getLastRow() - 1; return n < 1 ? [] : sh.getRange(2, c, n, 1).getDisplayValues().map(r => r[0]).filter(String); };
+function lib_() {
+  const ss = SpreadsheetApp.openById(LIB), sh = ss.getSheetByName('Library'), n = sh.getLastRow() - 1;
+  const rows = n < 1 ? [] : sh.getRange(2, 1, n, 12).getDisplayValues().filter(r => r[0]);
+  return { rows: rows, tags: libCol_(ss, 'Tags', 1), con: libCol_(ss, 'Concepts', 1), proj: libCol_(ss, 'Projects', 1), sheet: ss.getUrl() };
+}
+/* the small pictures, up to 60 at a time from one file: at = [file, row] */
+function libSmall_(b) {
+  const f = Math.max(0, Number((b.at || [])[0]) || 0), row = Math.max(2, Number((b.at || [])[1]) || 2);
+  if (f >= PICS.length) return { pics: [], next: null };
+  const sh = SpreadsheetApp.openById(PICS[f]).getSheets()[0], last = sh.getLastRow(), n = Math.min(60, last - row + 1);
+  const pics = n < 1 ? [] : sh.getRange(row, 1, n, 3).getValues().filter(r => r[0]);
+  return { pics: pics, next: row + n <= last ? [f, row + n] : f + 1 < PICS.length ? [f + 1, 2] : null };
+}
+function libFull_(b) {
+  const id = String(b.id || ''); if (!/^IMG_\d{4}$/.test(id)) throw new Error('That picture is not in the library.');
+  const c = CacheService.getScriptCache(); let ix = c.get('libix');
+  if (!ix) { const o = {}; PICS.forEach((p, f) => { const sh = SpreadsheetApp.openById(p).getSheets()[0]; sh.getRange(1, 1, sh.getLastRow(), 1).getValues().forEach((r, i) => { if (i) o[r[0]] = [f, i + 1]; }); }); ix = JSON.stringify(o); c.put('libix', ix, 21600); }
+  const at = JSON.parse(ix)[id]; if (!at) throw new Error('That picture is not in the library.');
+  return { pic: SpreadsheetApp.openById(PICS[at[0]]).getSheets()[0].getRange(at[1], 4, 1, 5).getValues()[0].join('') };
+}
+/* saves one box. If it was changed somewhere else first, it sends that back and changes nothing. */
+function libSave_(b) {
+  const col = LIBCOL[b.col], id = String(b.id || ''); if (!Object.prototype.hasOwnProperty.call(LIBCOL, b.col)) throw new Error('Unknown change');
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const sh = SpreadsheetApp.openById(LIB).getSheetByName('Library'), i = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues().findIndex((r, k) => k && r[0] === id);
+    if (i < 0) throw new Error('That one is not in the sheet any more.');
+    const c = sh.getRange(i + 1, col), now = c.getDisplayValue();
+    if (now !== String(b.was || '') && now !== String(b.v || '')) return { changed: true, now: now };
+    c.setValue(txt_(b.v)); SpreadsheetApp.flush();
+    return { now: c.getDisplayValue() };
+  } finally { lock.releaseLock(); }
 }

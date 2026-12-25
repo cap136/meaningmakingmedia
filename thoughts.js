@@ -1,5 +1,5 @@
 /* My Thoughts (Dec 24 2026).  #thoughts = admin only: her own opinions, kept apart from the bank and the Catalog.
-   #thoughts everything   #thoughts-titles by title   #thoughts-s-ID one section   #thoughts-k-KEY one book, show, etc.
+   #thoughts everything   #thoughts-saved her saved posts (saved.js)   #thoughts-titles by title   #thoughts-s-ID one section   #thoughts-k-KEY one book, show, etc.
    Each thought is a row with src "th" (ref = the Catalog's key for what it's about, sec = its sections). It saves like My bank: this device,
    then her private sheet. Nothing here goes in this public repo, and the Board, Catalog, timelines and sharing all skip these rows.
    Section names live in the _meta row (ths). The rating is the same one the Catalog shows. */
@@ -27,7 +27,7 @@ function commit(){const d=N.d.trim();if(!d)return false;const r=N.ref&&R.get(N.r
  keep(x);N={d:"",ref:"",sec:[]};draft();IO().toast("Saved.",()=>{x.del=1;keep(x);if(HERE())draw()});return true}
 
 /* ---------- where she is ---------- */
-const where=()=>{const h=hash();let m;if(h==="thoughts-titles")return {v:"titles"};if((m=/^thoughts-s-(.+)$/.exec(h))){const s=secs().find(s=>s.id===m[1]);if(s)return {v:"sec",s}}if((m=/^thoughts-k-(.+)$/.exec(h)))return {v:"key",k:m[1]};return {v:"all"}};
+const where=()=>{const h=hash();let m;if(h==="thoughts-titles")return {v:"titles"};if(h==="thoughts-saved"&&window.MMM_SAVED)return {v:"saved"};if((m=/^thoughts-s-(.+)$/.exec(h))){const s=secs().find(s=>s.id===m[1]);if(s)return {v:"sec",s}}if((m=/^thoughts-k-(.+)$/.exec(h)))return {v:"key",k:m[1]};return {v:"all"}};
 const link=k=>"#thoughts-k-"+encodeURIComponent(k);
 const stars=n=>n?`<span class="ths" role="img" aria-label="${n} out of 5">${"\u2605".repeat(n)}${"\u2606".repeat(5-n)}</span>`:"";
 const TX='contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true"';
@@ -40,9 +40,10 @@ const load=()=>{R=new Map(CAT().titles().map(r=>[r.key,r]))};
 function draw(){const e=$("#th");if(!e)return;LATE=false;load();const W=where(),A=all(),y=scrollY,byT=new Map();A.forEach(x=>x.ref&&byT.set(x.ref,(byT.get(x.ref)||0)+1));
  const T=[...new Set([...byT.keys(),...[...R.values()].filter(r=>r.rt&&!r.hide).map(r=>r.key)])];
  if(!N.d.trim())N={d:"",ref:W.v==="key"?W.k:"",sec:W.v==="sec"?[W.s.id]:[]};
- const go=(h,t,n)=>`<a href="#${h}"${(W.v==="all"?"thoughts":W.v==="titles"?"thoughts-titles":"")===h?' aria-current="page"':""}><span>${t}</span><b>${n}</b></a>`;
- $("#th-r").innerHTML=go("thoughts","Everything",A.length)+go("thoughts-titles","By title",T.length)+`<h3>Sections</h3><div id="th-s">${secs().map(s=>`<div class="thr" data-s="${esc(s.id)}"><span class="thg" data-grip role="button" tabindex="0" aria-label="Drag ${esc(s.t)} to move it">${GRIP}</span><a href="#thoughts-s-${esc(s.id)}"${W.v==="sec"&&W.s.id===s.id?' aria-current="page"':""}><span>${esc(s.t)}</span><b>${A.filter(x=>(x.sec||[]).includes(s.id)).length}</b></a></div>`).join("")}</div><button type="button" class="lk" data-news>Add a section</button>`;
+ const go=(h,t,n)=>`<a href="#${h}"${(W.v==="all"?"thoughts":W.v==="titles"?"thoughts-titles":W.v==="saved"?"thoughts-saved":"")===h?' aria-current="page"':""}><span>${t}</span><b>${n}</b></a>`;
+ $("#th-r").innerHTML=go("thoughts","Everything",A.length)+go("thoughts-titles","By title",T.length)+(window.MMM_SAVED?go("thoughts-saved","Saved posts",window.MMM_SAVED.count()):"")+`<h3>Sections</h3><div id="th-s">${secs().map(s=>`<div class="thr" data-s="${esc(s.id)}"><span class="thg" data-grip role="button" tabindex="0" aria-label="Drag ${esc(s.t)} to move it">${GRIP}</span><a href="#thoughts-s-${esc(s.id)}"${W.v==="sec"&&W.s.id===s.id?' aria-current="page"':""}><span>${esc(s.t)}</span><b>${A.filter(x=>(x.sec||[]).includes(s.id)).length}</b></a></div>`).join("")}</div><button type="button" class="lk" data-news>Add a section</button>`;
  const M=$("#th-m"),grid=(L,none)=>L.length?`<div class="thl">${L.map(x=>card(x,W)).join("")}</div>`:`<p class="none">${none}</p>`,find=n=>n?`<input type="search" data-q value="${esc(Q)}" placeholder="Search your thoughts" aria-label="Search your thoughts">`:"";
+ if(W.v==="saved"){$("#th-st").innerHTML="";window.MMM_SAVED.draw(M);return}
  if(W.v==="titles"){const L=T.map(k=>rec({ref:k,t0:(A.find(x=>x.ref===k)||{}).t0})).sort((a,b)=>(+b.rt||0)-(+a.rt||0)||(byT.get(b.key)||0)-(byT.get(a.key)||0)||a.t.localeCompare(b.t));
   M.innerHTML=`<p><button type="button" class="cb go" data-open>Pick a book, show or movie</button></p>${L.length?`<div class="cg">${L.map(r=>`<a class="co tht" href="${link(r.key)}" data-k="${esc(r.key)}">${CAT().cc(r)}<b>${esc(r.t)}</b><small>${stars(+r.rt)} ${byT.get(r.key)?pl(byT.get(r.key),"thought"):""}</small></a>`).join("")}</div>`:'<p class="none">What you rate or write about shows up here.</p>'}`}
  else if(W.v==="key"){const r=rec({ref:W.k,t0:(A.find(x=>x.ref===W.k)||{}).t0});

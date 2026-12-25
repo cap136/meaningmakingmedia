@@ -17,6 +17,7 @@ Same look and page editor as ycarehub.
 | `examples.js` | Examples: their results and trends, read from the private sheet |
 | `catalog.js` | Catalog: the main page when signed in. Everything in one list, with her own status, rating, tags, notes and columns |
 | `thoughts.js` | My Thoughts: her own opinions about books, shows and anything else, in her own sections. Private, saved like My bank |
+| `saved.js` | My Thoughts > Saved posts: her screenshots with pictures, tags and notes, read from her private Screenshot Reference Library sheet. None of it is in this repo |
 | `cards.js` | Keeps cards and folders the same size, with Expand and New tab |
 | `timeline.js`, `data/timelines/` | Timelines, and the ones that have been shared |
 | `tools/*.txt` | The starting examples as plain text. Lines with `{check}` haven't been confirmed. |
