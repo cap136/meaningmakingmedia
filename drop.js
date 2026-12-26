@@ -37,7 +37,7 @@ function boot(){return READY||(READY=(async()=>{for(const x of await all("items"
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});})().catch(()=>{toast("This browser isn't letting the page save. Try a regular window, not a private one.")}))}
 const keep=x=>{x.up=Date.now();x.dirty=1;if(x.id!=="_meta")I.set(x.id,x);const p=put("items",x.id,x).catch(()=>toast("This device is out of room. Connect Google Drive or delete a few things."));pushSoon();return p};
 /* timelines (timeline.js) and thoughts (thoughts.js) are saved here too, but they aren't cards on the board */
-const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp"&&x.src!=="ov"&&x.src!=="th").sort((a,b)=>a.o-b.o);
+const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp"&&x.src!=="ov"&&x.src!=="th"&&x.src!=="sv").sort((a,b)=>a.o-b.o);
 const folderOf=x=>META.folders.some(f=>f.id===x.f)?x.f:"";
 
 /* ---------- Google Sheet and Drive, once connected ---------- */
