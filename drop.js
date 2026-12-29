@@ -36,8 +36,8 @@ let I=new Map(),META={id:"_meta",folders:[{id:"f1",t:"Media to use"},{id:"f2",t:
 function boot(){return READY||(READY=(async()=>{for(const x of await all("items")){if(x.id==="_meta")META=x;else if(x.del&&!x.dirty){drop("files",x.id);drop("items",x.id)}else I.set(x.id,x)}
  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});})().catch(()=>{toast("This browser isn't letting the page save. Try a regular window, not a private one.")}))}
 const keep=x=>{x.up=Date.now();x.dirty=1;if(x.id!=="_meta")I.set(x.id,x);const p=put("items",x.id,x).catch(()=>toast("This device is out of room. Connect Google Drive or delete a few things."));pushSoon();return p};
-/* timelines (timeline.js) and thoughts (thoughts.js) are saved here too, but they aren't cards on the board */
-const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp"&&x.src!=="ov"&&x.src!=="th"&&x.src!=="sv").sort((a,b)=>a.o-b.o);
+/* timelines (timeline.js), thoughts (thoughts.js) and book notes (notes.js) are saved here too, but they aren't cards on the board */
+const live=()=>[...I.values()].filter(x=>!x.del&&x.src!=="tl"&&x.src!=="tp"&&x.src!=="ov"&&x.src!=="th"&&x.src!=="sv"&&!/^b[nfp]$/.test(x.src)).sort((a,b)=>a.o-b.o);
 const folderOf=x=>META.folders.some(f=>f.id===x.f)?x.f:"";
 
 /* ---------- Google Sheet and Drive, once connected ---------- */
@@ -190,8 +190,10 @@ let DV=null;
 /* Google's own picker: sign in the Google way, tick files, Select. It only gets the files you pick. */
 let GT="",GX=0,GR=null;
 const gready=()=>GR||(GR=Promise.all([load1("https://accounts.google.com/gsi/client"),load1("https://apis.google.com/js/api.js").then(()=>new Promise((ok,no)=>window.gapi.load("picker",{callback:ok,onerror:no})))]).catch(e=>{GR=null;throw e}));
-async function gpick(){const g=GO();try{await gready()}catch(e){return toast("Google didn't open. Check your internet, or an ad blocker may be stopping it.")}
- const open=()=>{const P=window.google.picker,all=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false),sh=new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true);
+/* cb = another page wants the files (notes.js); it gets them and the pass to open them */
+async function gpick(cb){const docs="application/vnd.google-apps.document,application/vnd.openxmlformats-officedocument.wordprocessingml.document";const g=GO();try{await gready()}catch(e){return toast("Google didn't open. Check your internet, or an ad blocker may be stopping it.")}
+ const open=()=>{const P=window.google.picker;if(cb){new P.PickerBuilder().setAppId(g.appId).setDeveloperKey(g.apiKey).setOAuthToken(GT).setOrigin(location.origin).enableFeature(P.Feature.MULTISELECT_ENABLED).addView(new P.DocsView(P.ViewId.DOCS).setMimeTypes(docs)).setTitle("Pick your notes").setCallback(d=>{if(d.action==="picked")cb(d.docs,GT)}).build().setVisible(true);return}
+  const all=new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false),sh=new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true);
   new P.PickerBuilder().setAppId(g.appId).setDeveloperKey(g.apiKey).setOAuthToken(GT).setOrigin(location.origin).enableFeature(P.Feature.MULTISELECT_ENABLED).addView(new P.DocsView(P.ViewId.DOCS)).addView(all.setParent("root")).addView(sh).setTitle("Add from Google Drive").setCallback(d=>{if(d.action==="picked")gadd(d.docs)}).build().setVisible(true)};
  if(GT&&Date.now()<GX)return open();
  window.google.accounts.oauth2.initTokenClient({client_id:g.clientId,scope:"https://www.googleapis.com/auth/drive.file",callback:t=>{if(t.error)return toast("Google sign-in didn't finish.");GT=t.access_token;GX=Date.now()+(t.expires_in-120)*1000;open()},error_callback:e=>{if(e.type==="popup_failed_to_open")toast("Allow pop-ups for this site, then try again.")}}).requestAccessToken({prompt:""})}
@@ -389,7 +391,7 @@ addEventListener("paste",e=>{if(!HERE()||!ADMIN()||!$("#dz")||($("#dz-dlg")||{})
 addEventListener("online",()=>sync());document.addEventListener("visibilitychange",()=>{if(document.hidden?[...I.values()].some(x=>x.dirty):HERE())sync()});
 /* add([{url,t,d,f}]): for adding a list at once */
 async function add(L){if(!ADMIN())return "Sign in as admin first";await boot();let n=0;for(const y of L){if(addLink(y.url,y.t)<1)continue;n++;const x=dupe(web(y.url));if(y.d)x.d=x.auto.d=short(y.d,190);if(y.x)x.x=excerpt(y.x);if(y.f)x.f=y.f;await keep(x)}redraw();return n+" added"}
-window.YCH_DROP={page,admin:ADMIN,add,addMedia,has:id=>!!mine(id),ready:boot,io:{boot,keep,all:()=>I,uid,toast,web,pic,coverFrom,small,sync,call,connect,ON,addFiles,meta:()=>META}};
+window.YCH_DROP={page,admin:ADMIN,add,addMedia,has:id=>!!mine(id),ready:boot,io:{boot,keep,all:()=>I,uid,toast,web,pic,coverFrom,small,sync,call,connect,ON,addFiles,meta:()=>META,gready,get gpick(){return GO()?gpick:null}}};
 let was=ADMIN();new MutationObserver(()=>{if(ADMIN()!==was){was=ADMIN();if(HERE())page(view())}}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
 const st=document.createElement("style");st.textContent=`
 #dz [hidden]{display:none!important}.dz-to{display:inline-flex!important;align-items:center;gap:8px;margin:12px 0 0 14px!important;font-weight:800}.dz-to{width:auto!important;max-width:none!important}.dz-to span{white-space:nowrap;flex:none;overflow:visible}.dz-to select{width:auto!important;flex:0 1 auto}.dz-to select{min-height:44px;max-width:200px}
