@@ -17,7 +17,7 @@ Same look and page editor as ycarehub.
 | `examples.js` | Examples: their results and trends, read from the private sheet |
 | `catalog.js` | Catalog: the main page when signed in. Everything in one list, with her own status, rating, tags, notes and columns |
 | `thoughts.js` | My Thoughts: her own opinions about books, shows and anything else, in her own sections. Private, saved like My bank |
-| `notes.js` | My Thoughts > Book Notes: a small Google Docs. Pages, her own fonts, and bringing in Google Docs or Word files. The notes and loaded fonts are only in her private My bank sheet (src "bn", "bf", "bp"), never in this repo |
+| `notes.js` | My Thoughts > Book Notes: a small Google Docs. Pages, her own fonts, and bringing in Google Docs or Word files. The notes and loaded fonts are only in her private My bank sheet (src "bn", "bf", "bp"), never in this repo. Marks: sticky tabs on lines with her own key, and a Marks list that finds them (saved with the page and in her private settings) |
 | `saved.js` | My Thoughts > Saved posts: her screenshots with pictures, tags and notes. Crop, rename, note and hide right on the page (kept in her private My bank sheet, src "sv"). Read from her private Screenshot Reference Library sheet. None of it is in this repo |
 | `cards.js` | Keeps cards and folders the same size, with Expand and New tab |
 | `timeline.js`, `data/timelines/` | Timelines, and the ones that have been shared |
