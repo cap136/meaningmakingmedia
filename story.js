@@ -294,10 +294,11 @@ async function smart(raw,f){const m=f&&$("#sb-pm"),say=t=>{const n=$("#sb-pm");i
  if(/\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(u)||/googleusercontent\.com|images\.unsplash|i\.pinimg|i\.imgur/i.test(u)||dv){const p=dv?`https://lh3.googleusercontent.com/d/${dv[1]}=w1200`:u;try{const i=await load(p);img=p;iw=i.naturalWidth;ih=i.naturalHeight}catch(e){}
   if(img&&cur()===bk){ACT=pg;if(f)f.reset();const w=iw>=ih?520:400;add({k:"p",img,sh:"photo",w,h:Math.round(clamp(w*ih/iw,200,620))+50});boxDraw();return say("Picture added.")}}
  const y=yt(u);if(y)img=`https://i.ytimg.com/vi/${y}/hqdefault.jpg`;
- if(IO().ON())try{const r=await Promise.race([IO().call("peek",{url:u}),wait(12000).then(()=>({}))]);t=String(r.t||"").replace(/\s+-\s+YouTube$/i,"").replace(/\s*\|\s*Spotify$/i,"").slice(0,140);if(!img)c=r.cover||""}catch(e){}
+ if(y)try{const j=await (await fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+y))).json();t=j.title||"";by=j.author_name||""}catch(e){}
+ if(!t&&IO().ON())try{const r=await Promise.race([IO().call("peek",{url:u}),wait(12000).then(()=>({}))]);t=String(r.t||"").replace(/\s+-\s+YouTube$/i,"").replace(/\s*\|\s*Spotify$/i,"").replace(/^YouTube$/,"").slice(0,140);if(/spotify/.test(u))by=String(r.d||"").split(" \u00b7 ")[0].slice(0,80);if(!img)c=r.cover||""}catch(e){}
  if(cur()!==bk||!pageBy(pg))return;if(c)try{img=(await addPic(c,bk)).id}catch(e){}
  if(cur()!==bk||!pageBy(pg))return;finish();ACT=pg;if(f)f.reset();if(isSong(u)&&player(u.replace("music.youtube","www.youtube"))){const n=/^(.*?)\s+-\s+(?:song(?: and lyrics)? by|single by|album by)\s+(.+)$/i.exec(t);if(n){t=n[1];by=n[2]}add({k:"s",t:t||"Song",by,img,url:u.replace("music.youtube","www.youtube"),look:"record",w:300},400);acts();return say("Song added. The whole song plays.")}
- add({k:"l",t:t||(y?"Video":host(u)),url:u,img,w:420},img?330:120);say(y?"Video added. Tap Play it as a song if you want it to play while you turn pages.":"Link added.")}
+ add({k:"l",t:t||(y?"Video":host(u)),by,url:u,img,w:420},img?330:120);say(y?"Video added. Tap Play it as a song if you want it to play while you turn pages.":"Link added.")}
 
 /* ---------- stickers: the same free icon search as the page editor ---------- */
 const STK=["heart","music","book","star","sun","flower","cat","camera","popcorn","school","party","rainbow"];
